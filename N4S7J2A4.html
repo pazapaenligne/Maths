@@ -419,7 +419,7 @@ function restart(){
    SONS (Web Audio API) — inchangés (ambiance navire, sonar, bulles, mouettes).
    ============================================================================ */
 let actx = null;
-const AMBIENT_VOLUME = 0.12;
+const AMBIENT_VOLUME = 0.05;
 let ambientStarted = false, ambientGain = null;
 let noiseSource = null, noiseFilter = null;
 let shimmerSource = null, shimmerFilter = null, shimmerGain = null;
@@ -441,11 +441,12 @@ function tone(freq, dur, type, delay, gainVal){
   duckAmbient(dur+(delay||0)+0.3);
   const t0 = ctx.currentTime + (delay||0);
   const osc = ctx.createOscillator(); const g = ctx.createGain();
-  osc.type = type||"sine"; osc.frequency.setValueAtTime(freq, t0);
+  osc.type = "sine"; osc.frequency.setValueAtTime(freq, t0);
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1400;
   g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(gainVal||0.12, t0+0.02);
+  g.gain.linearRampToValueAtTime((gainVal||0.12)*0.55, t0+0.05);
   g.gain.linearRampToValueAtTime(0, t0+dur);
-  osc.connect(g); g.connect(ctx.destination);
+  osc.connect(lp); lp.connect(g); g.connect(ctx.destination);
   osc.start(t0); osc.stop(t0+dur+0.02);
 }
 
@@ -459,13 +460,12 @@ function playWrong(){
   tone(215,.20,"sine",.10,.06);
 }
 function playFinal(){
-  tone(700,.10,"sine",0,.09);
-  tone(700,.10,"sine",.16,.09);
+  tone(587,.12,"sine",0,.09);
+  tone(587,.12,"sine",.16,.09);
   tone(392,.34,"sine",.34,.07);
 }
 function playObservationLoadSound(){
-  tone(1150+Math.random()*60,.09,"sine",0,.032);
-  tone(1150+Math.random()*60,.06,"sine",.12,.014);
+  tone(740+Math.random()*40,.10,"sine",0,.03);
 }
 
 function startAmbient(){
@@ -489,7 +489,7 @@ function startAmbient(){
 
   noiseFilter = ctx.createBiquadFilter();
   noiseFilter.type = "lowpass";
-  noiseFilter.frequency.value = 520;
+  noiseFilter.frequency.value = 380;
   noiseFilter.Q.value = 0.5;
 
   const lfo = ctx.createOscillator();
@@ -508,17 +508,17 @@ function startAmbient(){
   shimmerSource.loop = true;
 
   shimmerFilter = ctx.createBiquadFilter();
-  shimmerFilter.type = "bandpass";
-  shimmerFilter.frequency.value = 1500;
-  shimmerFilter.Q.value = 0.8;
+  shimmerFilter.type = "lowpass";
+  shimmerFilter.frequency.value = 600;
+  shimmerFilter.Q.value = 0.3;
 
   shimmerGain = ctx.createGain();
-  shimmerGain.gain.value = 0.22;
+  shimmerGain.gain.value = 0.05;
 
   const lfo2 = ctx.createOscillator();
   lfo2.frequency.value = 0.06;
   const lfo2Gain = ctx.createGain();
-  lfo2Gain.gain.value = 400;
+  lfo2Gain.gain.value = 150;
   lfo2.connect(lfo2Gain);
   lfo2Gain.connect(shimmerFilter.frequency);
   lfo2.start();
@@ -563,7 +563,7 @@ function startAmbient(){
 function scheduleAmbientPing(){
   const delay = 14000 + Math.random()*10000;
   setTimeout(function(){
-    if(soundOn) tone(1100+Math.random()*40, .11, "sine", 0, .03);
+    if(soundOn) tone(660, .18, "sine", 0, .02);
     scheduleAmbientPing();
   }, delay);
 }
@@ -578,12 +578,12 @@ function playCreak(){
   const ctx = actx; if(!ctx) return;
   const t0 = ctx.currentTime;
   const osc = ctx.createOscillator(); const g = ctx.createGain(); const filt = ctx.createBiquadFilter();
-  osc.type = "sawtooth";
+  osc.type = "sine";
   osc.frequency.setValueAtTime(95, t0);
   osc.frequency.exponentialRampToValueAtTime(62, t0+0.55);
   filt.type = "lowpass"; filt.frequency.value = 300;
   g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(0.035, t0+0.08);
+  g.gain.linearRampToValueAtTime(0.02, t0+0.08);
   g.gain.exponentialRampToValueAtTime(0.001, t0+0.6);
   osc.connect(filt); filt.connect(g); g.connect(ctx.destination);
   osc.start(t0); osc.stop(t0+0.65);
@@ -596,6 +596,7 @@ function scheduleSeagull(){
   }, delay);
 }
 function playSeagull(){
+  return; /* supprimé : son aigu */
   const ctx = actx; if(!ctx) return;
   const t0 = ctx.currentTime;
   const osc = ctx.createOscillator(); const g = ctx.createGain();
@@ -627,12 +628,12 @@ function playBubble(scale){
   const ctx = actx; if(!ctx) return;
   const t0 = ctx.currentTime;
   const osc = ctx.createOscillator(); const g = ctx.createGain();
-  const startFreq = (200 + Math.random()*220) * scale;
+  const startFreq = (160 + Math.random()*140) * scale;
   osc.type = "sine";
   osc.frequency.setValueAtTime(startFreq, t0);
   osc.frequency.exponentialRampToValueAtTime(startFreq*(1.8+Math.random()*0.6), t0+0.14+Math.random()*0.12);
   g.gain.setValueAtTime(0, t0);
-  g.gain.linearRampToValueAtTime(0.04*scale, t0+0.018);
+  g.gain.linearRampToValueAtTime(0.02*scale, t0+0.03);
   g.gain.exponentialRampToValueAtTime(0.001, t0+0.2+Math.random()*0.1);
   osc.connect(g); g.connect(ctx.destination);
   osc.start(t0); osc.stop(t0+0.35);
